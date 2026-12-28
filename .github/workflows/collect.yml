@@ -1,0 +1,56 @@
+name: collect
+
+# GitHub Actions'ı "sürekli çalışan worker" gibi kullanır:
+#  * Public repo -> standart runner dakikaları ÜCRETSİZ (sınırsız)
+#  * Bir job max 6 saat koşar -> loop 5 saat 40 dk boyunca 5 dk'da bir tur atar
+#  * Günlük 4 tetikleme + bitişte kontrollü self-dispatch = kesintisiz kapsama
+#  * Cron gecikmesi (5-20 dk) önemsiz: loop zaten ayakta
+
+on:
+  schedule:
+    - cron: "5 0,6,12,18 * * *"   # 4x/gün (UTC), dakika bilerek kaçık
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: collect-loop
+  cancel-in-progress: false
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # pip install YOK: collector tamamen stdlib.
+
+      - name: canlı self-test (RPC + CEX erişimi)
+        run: python -m collector.cli selftest
+
+      - name: seed (token registry + pair keşfi)
+        run: python -m collector.cli seed
+
+      - name: loop (5 dk interval, ~5s40dk)
+        run: python -m collector.cli loop --minutes 335 --interval 300
+
+      - name: sonraki koşuyu garantiye al (kuyruk varsa tetikleme)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          QUEUED=$(gh api "repos/${{ github.repository }}/actions/workflows/collect.yml/runs?status=queued" --jq '.workflow_runs | length' || echo 0)
+          if [ "${QUEUED:-0}" -eq 0 ]; then
+            gh workflow run collect.yml --ref "${{ github.ref_name }}" || echo "self-dispatch başarısız (cron yedek)"
+          else
+            echo "kuyrukta koşu var ($QUEUED) -> tetikleme atlandı"
+          fi

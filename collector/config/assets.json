@@ -1,0 +1,109 @@
+{
+  "_comment": "v1 evreni: BSC + PancakeSwap V2/V3. Pair adresleri KODDA YOK - factory.getPair/getPool ile zincirden cozulur. Aktif olmayan havuzlar seed'de otomatik pasife alinir. Evreni buradan degistir.",
+  "chain": {
+    "id": 56,
+    "name": "bsc",
+    "block_seconds_estimate": 0.75,
+    "pancake_v2_factory": "0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73",
+    "rpc": [
+      "https://bsc-rpc.publicnode.com",
+      "https://bsc.drpc.org",
+      "https://1rpc.io/bnb",
+      "https://bsc-dataseed.binance.org"
+    ],
+    "pancake_v3_factory": "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
+    "v3_fee_tiers": [
+      100,
+      500,
+      2500,
+      10000
+    ]
+  },
+  "cex": {
+    "binance": {
+      "base": "https://data-api.binance.vision",
+      "_why": "api.binance.com ABD IP'lerini bloklar; runner'lar US'te. data-api.binance.vision public market data verir."
+    },
+    "mexc": {
+      "base": "https://api.mexc.com"
+    }
+  },
+  "quote_tokens": [
+    {
+      "symbol": "WBNB",
+      "address": "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+      "decimals": 18,
+      "usd_hint": "BNBUSDT"
+    },
+    {
+      "symbol": "USDT",
+      "address": "0x55d398326f99059fF775485246999027B3197955",
+      "decimals": 18,
+      "usd_hint": "stable"
+    }
+  ],
+  "assets": [
+    {
+      "symbol": "CAKE",
+      "address": "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82",
+      "decimals": 18,
+      "quote": "WBNB",
+      "canonical_id": "coingecko:cake",
+      "cex": {
+        "binance": "CAKEUSDT",
+        "mexc": "CAKEUSDT"
+      }
+    },
+    {
+      "symbol": "TWT",
+      "address": "0x4B0F1812e5Df2A09796481Ff14017e6005508003",
+      "decimals": 18,
+      "quote": "WBNB",
+      "canonical_id": "coingecko:twt",
+      "cex": {
+        "binance": "TWTUSDT",
+        "mexc": "TWTUSDT"
+      }
+    },
+    {
+      "symbol": "SFP",
+      "address": "0xD41FDb03Ba84762dD66a0af1a6C8540FF1ba5dfb",
+      "decimals": 18,
+      "quote": "WBNB",
+      "canonical_id": "coingecko:sfp",
+      "cex": {
+        "binance": "SFPUSDT",
+        "mexc": "SFPUSDT"
+      }
+    },
+    {
+      "symbol": "LINK",
+      "address": "0xF8A0BF9cF54Bb92F17374d9e9A321E6a111a51bD",
+      "decimals": 18,
+      "quote": "WBNB",
+      "canonical_id": "coingecko:link",
+      "cex": {
+        "binance": "LINKUSDT",
+        "mexc": "LINKUSDT"
+      }
+    },
+    {
+      "symbol": "UNI",
+      "address": "0xBf5140A22578168FD562DCcF235E5D43A02ce9B1",
+      "decimals": 18,
+      "quote": "WBNB",
+      "canonical_id": "coingecko:uni",
+      "cex": {
+        "binance": "UNIUSDT",
+        "mexc": "UNIUSDT"
+      }
+    }
+  ],
+  "settings": {
+    "bar_seconds": 300,
+    "max_blocks_per_run": 1200,
+    "min_wallet_swap_usd": 100,
+    "gas_token_cex_symbol": "BNBUSDT",
+    "cex_max_bar_age_hours": 6
+  }
+}

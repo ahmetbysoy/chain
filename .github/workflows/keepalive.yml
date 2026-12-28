@@ -1,0 +1,40 @@
+name: keepalive
+
+# İki ücretsiz kaynağı canlı tutar:
+#  1) GitHub, 60 gün repo aktivitesi olmazsa schedule'ları kapatır -> günlük minik commit.
+#  2) Supabase free planı 7 gün istek almazsa projeyi duraklatır -> günlük sorgu.
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Supabase ping (pause engeli)
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ]; then
+            curl -sf "$SUPABASE_URL/rest/v1/pairs?select=pair_id&limit=1" \
+              -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+              && echo "ping OK" || echo "ping FAIL (proje duraklamış olabilir)"
+          fi
+
+      - name: heartbeat commit (schedule'ları açık tutar)
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .github/heartbeat.txt
+          git config user.name  "wfi-bot"
+          git config user.email "wfi-bot@users.noreply.github.com"
+          git add .github/heartbeat.txt
+          git diff --cached --quiet || git commit -m "chore: heartbeat $(date -u +%F)"
+          git push

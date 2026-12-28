@@ -1,0 +1,46 @@
+name: backfill
+
+# Geçmiş veri: tek job içinde ~5s40dk blok taraması.
+# Checkpoint pairs.last_block'ta -> kesilse bile kaldığı yerden devam eder (idempotent).
+# ~240k blok ≈ 50 saat (0.75s blok) => birkaç gün üst üste tetiklemek yeterli, hepsi ücretsiz.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_blocks:
+        description: "Bu koşuda taranacak blok sayısı (0 = süre dolana kadar)"
+        default: "0"
+      chunk:
+        description: "Her turda max blok"
+        default: "4000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      WFI_MAX_BLOCKS: ${{ github.event.inputs.chunk }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: backfill
+        run: python -m collector.cli backfill --minutes 335 --target ${{ github.event.inputs.target_blocks }}
+
+      - name: metrikleri yeniden hesapla + retention
+        if: always()
+        run: |
+          python -m collector.cli cex || true
+          python -m collector.cli metrics --hours 200 || true
+          python -m collector.cli prune || true

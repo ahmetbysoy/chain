@@ -1,0 +1,52 @@
+name: smoke
+
+# İlk koşu / "çalışıyor mu?" testi. Sırlar olmadan da çalışır (dry-run).
+# ~3-4 dakikada biter -> Actions sekmesinde ilk yeşil tik bununla gelsin.
+
+on:
+  workflow_dispatch:
+    inputs:
+      blocks:
+        description: "Taranacak blok sayısı (0.75s blok; 1200 ≈ 15 dk)"
+        default: "1200"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      WFI_MAX_BLOCKS: ${{ github.event.inputs.blocks }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: python sürümü + bağımlılık kontrolü (stdlib only)
+        run: |
+          python -V
+          python -m compileall -q collector
+          echo "pip install adımı yok — collector tamamen stdlib"
+
+      - name: 1) canlı self-test (BSC RPC + Binance vision + MEXC)
+        run: python -m collector.cli selftest
+
+      - name: 2) PancakeSwap V2+V3 log taraması
+        run: python -m collector.cli dex
+
+      - name: 3) Binance + MEXC klines/depth
+        run: python -m collector.cli cex
+
+      - name: 4) metrikler
+        run: python -m collector.cli metrics --hours 3
+
+      - name: 5) web build
+        working-directory: web
+        run: |
+          npm ci || npm install
+          npm run build

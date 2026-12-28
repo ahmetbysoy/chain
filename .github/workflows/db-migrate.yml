@@ -1,0 +1,35 @@
+name: db-migrate
+
+# Supabase SQL Editor'a elle yapıştırmak istemiyorsan: db/schema.sql'i uygular.
+# Secret: SUPABASE_DB_URL  (Supabase > Project Settings > Database > Connection string / URI)
+# idempotent (create ... if not exists), tekrar tekrar koşulabilir.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["db/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: psql sürümü
+        run: psql --version
+
+      - name: schema uygula
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::SUPABASE_DB_URL secret'ı yok. Supabase > Settings > Database > URI."
+            exit 1
+          fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+          echo "şema uygulandı"

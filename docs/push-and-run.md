@@ -60,3 +60,21 @@ Vercel: repo → **Root Directory: `web`** → env `VITE_SUPABASE_URL`, `VITE_SU
 ## Sırlar olmadan ne olur?
 
 `SUPABASE_*` yoksa collector **dry-run** moduna geçer: zincire ve borsalara gerçekten bağlanır, veriyi okur, hesaplar, ama DB'ye yazmaz — sadece `[dry-run] upsert:... +N` basar. Yani `smoke` her durumda anlamlı çıktı verir.
+
+## gh CLI yoksa: Actions'ı izleme (public repo, auth gerekmez)
+
+```bash
+OWNER=<kullanıcı>; REPO=chain
+# son koşular
+curl -s "https://api.github.com/repos/$OWNER/$REPO/actions/runs?per_page=5" \
+  | jq -r '.workflow_runs[] | "\(.name)\t\(.status)\t\(.conclusion)\t\(.html_url)"'
+# tek koşunun adım adım durumu (log yerine step sonuçları)
+RUN=$(curl -s "https://api.github.com/repos/$OWNER/$REPO/actions/runs?per_page=1" | jq -r '.workflow_runs[0].id')
+curl -s "https://api.github.com/repos/$OWNER/$REPO/actions/runs/$RUN/jobs" \
+  | jq -r '.jobs[].steps[] | "\(.number). \(.name)\t\(.status)\t\(.conclusion)"'
+```
+Log dosyasını indirmek auth ister; adım durumları + süre auth'suz görünür.
+
+## Ajanla devam
+
+Repoyu push ettikten sonra URL'yi yaz: ajan public API'den koşuları izleyip raporlayabilir. Push'u ajana yaptırmak istersen fine-grained PAT (`Contents: write`, sadece bu repo) ver — tek komutla push + `gh run watch` yapılır.
